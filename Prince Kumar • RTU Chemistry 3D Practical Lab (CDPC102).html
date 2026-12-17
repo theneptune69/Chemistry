@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prince Kumar • RTU Chemistry 3D Practical Lab (CDPC102)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #0b1622;
+      --bg-2: #112a3d;
+      --bg-3: #1b3f4f;
+      --accent: #5eead4;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(94, 234, 212, 0.16);
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-strong: rgba(15, 28, 42, 0.72);
+      --border: rgba(255, 255, 255, 0.16);
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --bubble-hues: 170, 195, 220;
+    }
+
+    body[data-theme="ocean"] {
+      --bg-1: #061829;
+      --bg-2: #0c3552;
+      --bg-3: #135d78;
+      --accent: #7dd3fc;
+      --accent-2: #2dd4bf;
+      --accent-soft: rgba(125, 211, 252, 0.18);
+      --bubble-hues: 195, 210, 175;
+    }
+
+    body[data-theme="sage"] {
+      --bg-1: #0e1d1b;
+      --bg-2: #183630;
+      --bg-3: #245047;
+      --accent: #86efac;
+      --accent-2: #5eead4;
+      --accent-soft: rgba(134, 239, 172, 0.17);
+      --bubble-hues: 145, 168, 190;
+    }
+
+    body[data-theme="lavender"] {
+      --bg-1: #161229;
+      --bg-2: #281f47;
+      --bg-3: #3e2f66;
+      --accent: #c4b5fd;
+      --accent-2: #f9a8d4;
+      --accent-soft: rgba(196, 181, 253, 0.18);
+      --bubble-hues: 265, 295, 220;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
+      background-attachment: fixed;
+      transition: background 0.8s ease;
+      overflow-x: hidden;
+    }
+
+    .serif-name {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #bg-bubbles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+    }
+
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+    }
+
+    .exp-pill {
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .exp-pill:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .exp-pill.active {
+      background: linear-gradient(135deg, var(--accent-soft), rgba(255,255,255,0.12));
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(94, 234, 212, 0.2);
+    }
+
+    .tab-btn {
+      transition: all 0.22s ease;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 28%, rgba(255,255,255,0.12) 0%, rgba(10, 20, 32, 0.85) 75%);
+      border: 1px solid var(--border);
+      cursor: grab;
+    }
+    .stage-wrap:active { cursor: grabbing; }
+    .stage-wrap canvas { display: block; width: 100% !important; height: 100% !important; }
+
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #082032;
+      font-weight: 700;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .accent-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
+    }
+
+    .ghost-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+    .ghost-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--accent);
+    }
+
+    .bubble-badge {
+      background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.65), rgba(255,255,255,0.08) 60%, rgba(94,234,212,0.22));
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: inset 0 0 12px rgba(255,255,255,0.25), 0 8px 24px rgba(0,0,0,0.25);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    details summary { list-style: none; cursor: pointer; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body data-theme="aurora">
+  <canvas id="bg-bubbles"></canvas>
+
+  <div class="app-layer max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+    <!-- Top Header: Name, Bio & Calm Controls -->
+    <header class="glass-strong rounded-3xl p-5 sm:p-7 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="flex items-start sm:items-center gap-4">
+          <div class="bubble-badge w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shrink-0">
+            <span class="serif-name text-2xl sm:text-3xl font-bold text-white drop-shadow">PK</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-[11px] uppercase tracking-widest font-semibold px-2.5 py-0.5 rounded-full" style="background:var(--accent-soft);color:var(--accent);">RTU-NEP 2020 &bull; CDPC102</span>
+              <span id="mastered-pill" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">0 / 8 Practiced</span>
+            </div>
+            <h1 class="serif-name text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">Prince Kumar</h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+              B.Tech CSE &bull; 1st Semester (Batch 2026&ndash;30) &bull; Rajasthan Technical University &mdash; Personal 3D Engineering Chemistry Practical Studio &amp; Viva Companion
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="open-basics-btn" class="ghost-btn px-3.5 py-2 rounded-xl text-xs font-semibold">Lab Basics</button>
+          <button id="open-quiz-btn" class="ghost-btn px-3.5 py-2 rounded-xl text-xs font-semibold">Viva Quiz Mode</button>
+          <button id="toggle-bubbles-btn" class="ghost-btn px-3.5 py-2 rounded-xl text-xs font-semibold">Bubbles: On</button>
+          <div class="flex items-center gap-1.5 glass rounded-xl px-2 py-1.5" title="Change Calm Theme">
+            <button data-set-theme="aurora" class="w-5 h-5 rounded-full border border-white/50" style="background:linear-gradient(135deg,#0f293a,#5eead4)" aria-label="Aurora theme"></button>
+            <button data-set-theme="ocean" class="w-5 h-5 rounded-full border border-white/50" style="background:linear-gradient(135deg,#062238,#7dd3fc)" aria-label="Ocean theme"></button>
+            <button data-set-theme="sage" class="w-5 h-5 rounded-full border border-white/50" style="background:linear-gradient(135deg,#122d27,#86efac)" aria-label="Sage theme"></button>
+            <button data-set-theme="lavender" class="w-5 h-5 rounded-full border border-white/50" style="background:linear-gradient(135deg,#251b45,#f9a8d4)" aria-label="Lavender theme"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search + Quick Status -->
+      <div class="mt-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div class="relative flex-1">
+          <input id="global-search" type="text" placeholder="Search any experiment, chemical, formula, or viva question (e.g. EBT, KSCN, wax, 88°C, aspirin)..."
+            class="w-full rounded-xl bg-white/10 border border-white/15 px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-teal-300" />
+          <div id="search-results" class="hidden absolute left-0 right-0 top-full mt-2 glass-strong rounded-2xl p-2 shadow-2xl max-h-72 overflow-y-auto z-40"></div>
+        </div>
+      </div>
+
+      <!-- 8 Practical Selector Pills -->
+      <div id="exp-selector" class="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </header>
+
+    <!-- Main Workspace: 3D Live Lab + Deep Guide -->
+    <main class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Left: 3D Live Experiment Viewer -->
+      <section class="xl:col-span-6 glass-strong rounded-3xl p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p id="stage-exp-tag" class="text-[11px] uppercase tracking-widest font-semibold" style="color:var(--accent);">Experiment 01</p>
+            <h2 id="stage-exp-title" class="text-lg sm:text-xl font-bold text-white leading-snug">Hardness of Water by EDTA Titration</h2>
+          </div>
+          <button id="mark-practiced-btn" class="ghost-btn px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0">Mark Practiced</button>
+        </div>
+
+        <div id="stage-wrap" class="stage-wrap">
+          <div id="three-container" class="w-full h-full"></div>
+          <!-- Floating live step caption -->
+          <div class="pointer-events-none absolute left-3 right-3 bottom-3 glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div id="live-status-label" class="text-[10px] uppercase tracking-widest font-bold" style="color:var(--accent);">Ready &bull; Drag to Rotate 3D Apparatus</div>
+              <div id="live-step-caption" class="text-xs sm:text-sm text-white font-medium truncate">Click Play Video to watch the animated live 3D experiment.</div>
+            </div>
+            <div id="live-readout-badge" class="shrink-0 px-2.5 py-1 rounded-xl bg-black/40 border border-white/15 text-xs font-bold tabular-nums text-white">0.0 mL</div>
+          </div>
+        </div>
+
+        <!-- Video-like Timeline & Controls -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-3">
+            <input id="sim-progress" type="range" min="0" max="100" value="0" class="w-full accent-teal-300 cursor-pointer" />
+            <span id="sim-pct" class="text-xs font-semibold text-slate-300 w-10 text-right tabular-nums">0%</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="sim-play-btn" class="accent-btn px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+                <span id="sim-play-label">Play Live 3D</span>
+              </button>
+              <button id="sim-step-btn" class="ghost-btn px-3.5 py-2 rounded-xl text-xs font-semibold">Next Step</button>
+              <button id="sim-reset-btn" class="ghost-btn px-3.5 py-2 rounded-xl text-xs font-semibold">Reset</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="sim-speed" class="text-[11px] text-slate-300">Speed</label>
+              <select id="sim-speed" class="bg-white/10 border border-white/15 rounded-lg px-2 py-1 text-xs text-white focus:outline-none">
+                <option value="0.6" class="text-slate-900">0.6x</option>
+                <option value="1" selected class="text-slate-900">1.0x</option>
+                <option value="1.8" class="text-slate-900">1.8x</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Experiment-specific interactive mode buttons -->
+          <div id="sim-mode-bar" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Colour Change / Key State Legend -->
+        <div id="stage-legend" class="glass rounded-2xl p-3.5 text-xs text-slate-200 flex flex-wrap gap-3 items-center justify-between"></div>
+      </section>
+
+      <!-- Right: Complete Study Guide, Calculator & Viva -->
+      <section class="xl:col-span-6 glass-strong rounded-3xl shadow-2xl overflow-hidden">
+        <div class="flex overflow-x-auto no-scrollbar border-b border-white/10 px-2 pt-2">
+          <button data-tab="theory" class="tab-btn active px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap">Theory &amp; Minor Details</button>
+          <button data-tab="procedure" class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap">Procedure &amp; Safety</button>
+          <button data-tab="calc" class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap">Table &amp; Calculator</button>
+          <button data-tab="viva" class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap">Viva &amp; Teacher Q&amp;A</button>
+        </div>
+
+        <div id="tab-content" class="p-5 sm:p-6 max-h-[650px] overflow-y-auto space-y-5"></div>
+      </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-strong rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-white/20 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="modal-title" class="text-xl font-bold text-white">Modal</h3>
+          <button id="modal-close" class="ghost-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Close</button>
+        </div>
+        <div id="modal-body" class="space-y-4 text-sm text-slate-200"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 glass-strong px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-xl border border-white/20"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // COMPLETE DATA FOR ALL 8 RTU CDPC102 PRACTICALS
+    // =========================================================================
+    const EXPERIMENTS = [
+      {
+        id: 'edta',
+        num: '01',
+        short: 'EDTA Titration',
+        title: 'Hardness of Water by EDTA Method',
+        type: 'Complexometric Titration',
+        unitLabel: 'mL',
+        modes: [
+          { key: 'std', label: 'Standard Hard Water (V₁ = 10.0 mL)' },
+          { key: 'unk', label: 'Unknown Water (V₂ = 14.5 mL)' },
+          { key: 'boil', label: 'Boiled Water (V₃ = 9.0 mL)' }
+        ],
+        steps: [
+          { pct: 0, text: '10 mL water sample + 2 mL NH₄Cl–NH₄OH buffer (pH 9–10) + EBT indicator → Wine Red.' },
+          { pct: 35, text: 'EDTA added dropwise from burette: free Ca²⁺/Mg²⁺ ions form stable colourless EDTA complexes.' },
+          { pct: 75, text: 'Near end point: EDTA pulls metal ions away from weak Metal–EBT complex (turns violet).' },
+          { pct: 100, text: 'End Point reached! Free EBT released → sharp Sky Blue colour. Note concordant volume.' }
+        ],
+        legend: [
+          { color: '#be123c', label: 'Start: Wine Red (M–EBT)' },
+          { color: '#7e22ce', label: 'Transition: Violet' },
+          { color: '#0284c7', label: 'End Point: Sky Blue (Free EBT)' }
+        ],
+        aim: 'To determine the total, permanent, and temporary hardness of a given water sample using standard EDTA solution.',
+        apparatus: '50 mL burette with retort stand & clamp, 10 mL pipette, 250 mL conical flask, glass funnel, measuring cylinder, white porcelain tile.',
+        chemicals: '0.01 M EDTA (disodium salt), Eriochrome Black-T (EBT) indicator, NH₄Cl–NH₄OH buffer (pH 9–10), Standard Hard Water (1 mg CaCO₃/mL), Unknown & Boiled water samples.',
+        theory: 'Hardness is caused by dissolved Ca²⁺ and Mg²⁺ salts. Bicarbonates cause temporary hardness (removed by boiling), while chlorides and sulphates cause permanent hardness. EDTA is a powerful hexadentate chelating ligand that forms very stable, colourless 1:1 complexes with Ca²⁺ and Mg²⁺ at pH 9–10. First, EBT binds weakly to metal ions to give a wine-red colour. As EDTA is added, it steals those metal ions away from EBT because the Metal–EDTA complex is far more stable. When the last ion leaves EBT, the free indicator gives a sharp sky-blue end point.',
+        reactions: [
+          '[Ca²⁺/Mg²⁺] + EBT (Blue) → [Ca²⁺/Mg²⁺–EBT] (Wine-red, unstable at pH 9–10)',
+          '[Ca²⁺/Mg²⁺–EBT] + EDTA → [Ca²⁺/Mg²⁺–EDTA] (Stable, colourless) + EBT (Sky-blue, free)'
+        ],
+        minorDetails: [
+          { q: 'Why pH 9–10 buffer?', a: 'EBT works properly only in mildly alkaline medium (pH 9–10). Below pH 7, EDTA loses chelating power; above pH 11, Mg(OH)₂ precipitates.' },
+          { q: 'Why boil and filter for V₃?', a: 'Boiling converts soluble Ca(HCO₃)₂ and Mg(HCO₃)₂ into insoluble carbonates/hydroxides which we filter out, leaving only permanent hardness.' },
+          { q: 'Why use disodium salt of EDTA?', a: 'Pure EDTA is barely soluble in water; its disodium salt (Na₂H₂Y·2H₂O) dissolves easily.' },
+          { q: 'Why express hardness as CaCO₃ equivalent?', a: 'Its molecular weight is exactly 100 (convenient math) and it is the most insoluble salt precipitated in water treatment.' }
+        ],
+        procedure: [
+          'Rinse and fill the 50 mL burette with EDTA solution up to 0.0 mL (lower meniscus, zero air bubbles).',
+          'Standardisation (V₁): Pipette 10 mL standard hard water + 2 mL buffer + 2–3 drops EBT into a conical flask (wine red). Titrate against EDTA till pure sky blue. Repeat for concordant reading V₁.',
+          'Total Hardness (V₂): Repeat the exact steps using 10 mL of the unknown hard water sample and note concordant reading V₂.',
+          'Permanent Hardness (V₃): Boil 50 mL unknown water for 15 min, cool, filter, and restore volume to 50 mL with distilled water. Pipette 10 mL and titrate to get V₃.'
+        ],
+        precautions: [
+          'Maintain pH 9–10 strictly with fresh NH₄Cl–NH₄OH buffer.',
+          'Do not add excess EBT indicator or the wine-red to blue change becomes muddy.',
+          'Always place a white tile under the conical flask and swirl continuously.',
+          'Add EDTA dropwise near the end point.'
+        ],
+        resultSummary: 'Total Hardness = 1450 ppm | Permanent Hardness = 900 ppm | Temporary Hardness = 550 ppm (as CaCO₃).',
+        tableHeaders: ['Titration Set', 'Sample Vol.', 'Initial', 'Final', 'EDTA Used'],
+        tableRows: [
+          ['1. Standard Hard Water (1 mg/mL)', '10.0 mL', '0.0 mL', '10.0 mL', 'V₁ = 10.0 mL'],
+          ['2. Unknown Hard Water Sample', '10.0 mL', '0.0 mL', '14.5 mL', 'V₂ = 14.5 mL'],
+          ['3. Boiled Hard Water Sample', '10.0 mL', '0.0 mL', '9.0 mL', 'V₃ = 9.0 mL']
+        ],
+        calcType: 'edta',
+        viva: [
+          { q: 'What is the full form of EDTA?', a: 'Ethylene Diamine Tetra Acetic Acid (used as its disodium salt for water solubility).' },
+          { q: 'What is the indicator used in EDTA titration?', a: 'Eriochrome Black-T (EBT), chemically a metallochromic indicator.' },
+          { q: 'What is the colour change at the end point?', a: 'Wine-red to pure sky-blue.' },
+          { q: 'Why do we add NH₄Cl–NH₄OH buffer solution?', a: 'To maintain the pH strictly between 9 and 10, which is essential for EBT to work and for quantitative EDTA complexation.' },
+          { q: 'Which ions cause temporary hardness vs. permanent hardness?', a: 'Temporary: bicarbonates of Ca²⁺ and Mg²⁺. Permanent: chlorides and sulphates of Ca²⁺ and Mg²⁺.' },
+          { q: 'Why is this titration called complexometric titration?', a: 'Because EDTA forms a stable ring-like chelate (coordination complex) with Ca²⁺ and Mg²⁺ metal ions.' },
+          { q: 'What happens if we add too much EBT indicator?', a: 'The solution becomes very dark, making the exact sky-blue end point hard to spot.' },
+          { q: 'What is the unit ppm in water hardness?', a: 'Parts per million, which equals 1 mg of CaCO₃ equivalent dissolved in 1 litre (10⁶ mg) of water.' },
+          { q: 'If water is already soft (no hardness), what colour appears on adding EBT?', a: 'It turns sky-blue immediately without adding any EDTA.' }
+        ]
+      },
+      {
+        id: 'iodo',
+        num: '02',
+        short: 'Iodometric Titration',
+        title: 'Strength of CuSO₄ by Iodometric Titration',
+        type: 'Redox Titration (Hypo)',
+        unitLabel: 'mL',
+        modes: [
+          { key: 'known', label: 'Known CuSO₄ (N/40, V₁ = 8.2 mL)' },
+          { key: 'unk', label: 'Unknown CuSO₄ (V₂ = 7.4 mL)' }
+        ],
+        steps: [
+          { pct: 0, text: '10 mL CuSO₄ + 10 mL 10% KI kept in dark 2 min → Brown free I₂ + white Cu₂I₂ ppt.' },
+          { pct: 40, text: 'Titrate with Hypo (Na₂S₂O₃) until dark brown colour fades to pale straw yellow.' },
+          { pct: 68, text: 'Add fresh Starch indicator (deep blue-black complex) + 2 mL 10% KSCN to release stuck I₂.' },
+          { pct: 100, text: 'End Point! Dropwise hypo clears blue-black colour completely → Milky White precipitate.' }
+        ],
+        legend: [
+          { color: '#b45309', label: 'Start: Brown (Free I₂)' },
+          { color: '#1e3a8a', label: 'Starch Added: Blue-Black' },
+          { color: '#e2e8f0', label: 'End Point: Milky White (Cu₂I₂)' }
+        ],
+        aim: 'To determine the normality and strength (g/L) of an unknown copper sulphate (CuSO₄) solution iodometrically using hypo solution.',
+        apparatus: '50 mL burette with stand, 10 mL pipette, 250 mL conical flask, watch glass/stopper, funnel, measuring cylinder.',
+        chemicals: 'Known CuSO₄ (N/40 = 0.025 N), Unknown CuSO₄, Sodium thiosulphate (Hypo, Na₂S₂O₃), 10% KI, 10% KSCN, Freshly prepared starch indicator.',
+        theory: 'In iodometric titration, iodine is generated right inside the flask rather than poured from a burette. Excess KI reacts with CuSO₄ to liberate an equivalent amount of free iodine (I₂) and a white precipitate of cuprous iodide (Cu₂I₂). That free I₂ is titrated against hypo (Na₂S₂O₃). When the brown colour turns pale yellow, starch indicator is added to form a sharp deep blue-black iodo-starch complex. KSCN releases any iodine trapped on the Cu₂I₂ surface so the final end point turns cleanly milky white.',
+        reactions: [
+          '2CuSO₄ + 4KI → Cu₂I₂ ↓ (white ppt) + 2K₂SO₄ + I₂ (free brown iodine)',
+          'I₂ + 2Na₂S₂O₃ (Hypo) → Na₂S₄O₆ (Sodium tetrathionate) + 2NaI',
+          'Starch + I₂ → Deep blue-black Iodo-starch complex'
+        ],
+        minorDetails: [
+          { q: 'Iodimetric vs. Iodometric?', a: 'Iodimetric uses standard I₂ directly as titrant. Iodometric liberates I₂ first inside the flask via a redox reaction (like CuSO₄ + KI) and titrates it with hypo.' },
+          { q: 'Why NOT add starch at the beginning?', a: 'High concentration of I₂ forms a strong, irreversible complex with starch that fails to decolourise sharply at the end point.' },
+          { q: 'Why add 10% KSCN near the end?', a: 'Some I₂ gets adsorbed onto solid Cu₂I₂ ppt. SCN⁻ displaces that trapped I₂ back into solution for an accurate reading.' },
+          { q: 'Why keep flask in the dark for 2 min?', a: 'Light speeds up air oxidation of I⁻ into extra I₂, which would falsely inflate your hypo reading.' }
+        ],
+        procedure: [
+          'Fill the burette with hypo (Na₂S₂O₃) solution to 0.0 mL.',
+          'Pipette 10 mL known CuSO₄ (N/40) into a flask, add 10 mL 10% KI, cover, and wait 2 minutes in the dark.',
+          'Titrate against hypo until brown fades to pale straw-yellow. Add 1 mL fresh starch (turns blue-black) + 2 mL 10% KSCN.',
+          'Continue hypo dropwise until blue disappears leaving milky white ppt (V₁). Repeat with unknown CuSO₄ to get V₂.'
+        ],
+        precautions: [
+          'Always use freshly prepared starch indicator (old starch decomposes).',
+          'Add starch only when the colour becomes pale straw yellow.',
+          'Swirl gently and add hypo dropwise once KSCN is added.',
+          'Keep the flask covered immediately after adding KI.'
+        ],
+        resultSummary: 'Normality of Unknown CuSO₄ = 0.0226 N | Strength = 5.64 g/L (as CuSO₄·5H₂O).',
+        tableHeaders: ['Solution in Flask (10 mL)', 'Initial', 'Final', 'Hypo Used', 'Concordant'],
+        tableRows: [
+          ['Known CuSO₄ (N/40 = 0.025 N)', '0.0 mL', '8.2 mL', '8.2 mL', 'V₁ = 8.2 mL'],
+          ['Unknown CuSO₄ (Bottle A₂)', '0.0 mL', '7.4 mL', '7.4 mL', 'V₂ = 7.4 mL']
+        ],
+        calcType: 'iodo',
+        viva: [
+          { q: 'What is the chemical formula of hypo solution?', a: 'Sodium thiosulphate pentahydrate, Na₂S₂O₃·5H₂O.' },
+          { q: 'What is the role of KI in this experiment?', a: 'KI reduces Cu²⁺ to Cu⁺ (Cu₂I₂ white ppt) and gets oxidised to an equivalent amount of free I₂.' },
+          { q: 'Why do we add starch indicator?', a: 'Starch reacts with trace I₂ to give an intense blue-black colour, making the end point very sharp and easy to see.' },
+          { q: 'Why is KSCN (potassium thiocyanate) added?', a: 'To release free iodine adsorbed onto the surface of the white Cu₂I₂ precipitate so the reading is accurate.' },
+          { q: 'What is the final colour at the end point?', a: 'Milky white (due to suspended Cu₂I₂ precipitate after all I₂ is reduced).' },
+          { q: 'What is the equivalent weight of CuSO₄·5H₂O?', a: '249.68 g/equiv (same as its molar weight because n-factor = 1 in this reaction).' },
+          { q: 'What happens if you keep the flask open in sunlight after adding KI?', a: 'Atmospheric oxygen oxidises extra I⁻ to I₂, giving an error (higher hypo reading).' },
+          { q: 'Name the product formed from hypo after reacting with iodine.', a: 'Sodium tetrathionate (Na₂S₄O₆).' }
+        ]
+      },
+      {
+        id: 'flash',
+        num: '03',
+        short: 'Flash & Fire Point',
+        title: 'Flash Point & Fire Point (Pensky-Martens)',
+        type: 'Lubricant Safety Test',
+        unitLabel: '°C',
+        modes: [
+          { key: 'std', label: 'Standard Test Oil (88°C / 98°C)' }
+        ],
+        steps: [
+          { pct: 0, text: 'Brass oil cup filled strictly to internal oil-level pointer. Slow heating starts (~5°C/min).' },
+          { pct: 45, text: 'At 40–85°C: test flame introduced every 1°C rise — no flash observed yet.' },
+          { pct: 76, text: '88°C reached! Momentary blue flash appears when test flame dips in → FLASH POINT.' },
+          { pct: 100, text: '98°C reached! Oil vapours catch fire and burn steadily for ≥ 5 sec → FIRE POINT.' }
+        ],
+        legend: [
+          { color: '#64748b', label: '40–85°C: No Flash' },
+          { color: '#38bdf8', label: '88°C: Momentary Blue Flash' },
+          { color: '#f97316', label: '98°C: Steady Fire (≥ 5s)' }
+        ],
+        aim: 'To determine the flash point and fire point of a given lubricating oil using Pensky-Martens Closed Cup Apparatus.',
+        apparatus: 'Pensky-Martens closed cup apparatus (brass oil cup, air bath, shutter cover, stirrer, pilot test burner), thermometer (0–360°C), Bunsen burner, tripod stand.',
+        chemicals: 'Given sample of lubricating oil.',
+        theory: 'When a lubricating oil heats up in machinery, it releases flammable vapours. The Flash Point is the lowest temperature where it gives off enough vapour to produce a momentary flash on introducing a small flame. The Fire Point (usually 5–10°C higher) is the lowest temperature where the vapour burns continuously for at least 5 seconds. A good industrial lubricant must have a flash point much higher than its operating machine temperature to prevent fire hazards.',
+        reactions: ['Physical evaporation & ignition test — no stoichiometric chemical equation required.'],
+        minorDetails: [
+          { q: 'Closed Cup vs. Open Cup?', a: 'Closed cup (Pensky-Martens) traps vapours inside, so it gives a slightly lower, safer reading than an Open Cup (Cleveland) test.' },
+          { q: 'Why heat via an Air Bath?', a: 'Air heats the brass oil cup uniformly without overheating the bottom directly.' },
+          { q: 'Why stop stirring during flame test?', a: 'Stirring disturbs the vapour blanket above the oil and can blow out the tiny blue flash.' }
+        ],
+        procedure: [
+          'Clean and dry the brass oil cup. Fill test oil strictly up to the internal pointer mark.',
+          'Assemble the lid, thermometer, stirrer, and pilot test flame burner inside the air bath.',
+          'Heat slowly (~5°C/min) while stirring continuously.',
+          'Every 1°C rise, pause stirring, open the shutter, dip test flame for 1 sec, and close. Note the momentary blue flash (Flash Point = 88°C).',
+          'Continue heating until the oil burns steadily for at least 5 seconds (Fire Point = 98°C).'
+        ],
+        precautions: [
+          'Do not fill oil above or below the pointer mark.',
+          'Maintain slow, uniform heating so vapours accumulate evenly.',
+          'Stop stirring whenever applying the test flame.',
+          'Avoid breathing over the cup during testing.'
+        ],
+        resultSummary: 'Flash Point = 88°C | Fire Point = 98°C.',
+        tableHeaders: ['S.No.', 'Oil Temp.', 'Observation with Test Flame', 'Inference'],
+        tableRows: [
+          ['1', '40°C – 85°C', 'No flash or flame', 'Below flash point'],
+          ['2', '88°C', 'Momentary blue flash appears', 'Flash Point = 88°C'],
+          ['3', '98°C', 'Burns continuously (≥ 5 sec)', 'Fire Point = 98°C']
+        ],
+        calcType: 'flash',
+        viva: [
+          { q: 'Define Flash Point.', a: 'The lowest temperature at which an oil gives off enough vapour to produce a momentary flash when a small test flame is brought near it.' },
+          { q: 'Define Fire Point.', a: 'The lowest temperature at which oil vapour catches fire and burns continuously for at least 5 seconds.' },
+          { q: 'Which is higher: Flash Point or Fire Point?', a: 'Fire point is always higher than flash point, usually by 5°C to 10°C.' },
+          { q: 'Why is the oil cup surrounded by an air bath?', a: 'For uniform, indirect heating and to prevent sudden local overheating.' },
+          { q: 'Why should a good lubricant have a high flash point?', a: 'So it does not ignite or catch fire inside hot engines, turbines, or during storage.' },
+          { q: 'Name another apparatus used for flash & fire point.', a: 'Cleveland Open Cup (for very high-flash oils) and Abel’s apparatus (for low-flash fuels like kerosene).' },
+          { q: 'What is the effect of moisture in the oil sample?', a: 'Moisture creates steam that prevents clean flashing and gives a falsely high or erratic reading.' }
+        ]
+      },
+      {
+        id: 'redwood',
+        num: '04',
+        short: 'Redwood Viscometer',
+        title: 'Viscosity by Redwood Viscometer No. 1',
+        type: 'Lubricant Flow Test',
+        unitLabel: 's',
+        modes: [
+          { key: 't30', label: '30°C (142 sec)' },
+          { key: 't40', label: '40°C (108 sec)' },
+          { key: 't50', label: '50°C (82 sec)' },
+          { key: 't60', label: '60°C (64 sec)' }
+        ],
+        steps: [
+          { pct: 0, text: 'Level apparatus with base screws. Ball valve closes the 1.62 mm agate jet; oil filled to pointer.' },
+          { pct: 25, text: 'Water bath heated via side tube & stirred until both thermometers match target temperature.' },
+          { pct: 65, text: 'Ball valve lifted! Oil flows in a smooth steady stream into the 50 mL Kohlrausch flask.' },
+          { pct: 100, text: 'Oil hits the 50 mL neck mark — stopwatch stopped! Flow time = Viscosity in Redwood seconds.' }
+        ],
+        legend: [
+          { color: '#d97706', label: 'Oil Stream (1.62 mm Agate Jet)' },
+          { color: '#38bdf8', label: 'Outer Water Heating Bath' },
+          { color: '#0f766e', label: '50 mL Kohlrausch Flask' }
+        ],
+        aim: 'To determine the viscosity of a lubricating oil at different temperatures in Redwood seconds using Redwood Viscometer No. 1.',
+        apparatus: 'Redwood Viscometer No. 1 (silvered brass cup, agate jet, ball valve, water bath, side heating tube, stirrer, levelling screws), 2 thermometers, 50 mL Kohlrausch flask, stopwatch.',
+        chemicals: 'Given lubricating oil sample and water for heating bath.',
+        theory: 'Viscosity is a fluid’s internal resistance to flow. Oil that is too thin squeezes out of bearings; oil that is too thick wastes power in friction. Because viscosity drops rapidly with rising temperature, we measure it at multiple steady temperatures. Redwood No. 1 measures the exact time (in Redwood seconds) needed for 50 mL of oil to flow out through a fixed 1.62 mm diameter agate jet.',
+        reactions: ['Physical flow measurement — higher temperature = lower intermolecular friction = shorter flow time.'],
+        minorDetails: [
+          { q: 'Redwood No. 1 vs. No. 2?', a: 'No. 1 (1.62 mm jet) is for thin/medium oils (flow time ≤ 2000 s). No. 2 (3.8 mm jet) is for very thick, viscous oils.' },
+          { q: 'Why is the jet made of agate?', a: 'Agate is extremely hard, smooth, and chemically inert so the hole never wears down or corrodes.' },
+          { q: 'Why silver-plate the oil cup?', a: 'Silver prevents corrosion and conducts heat evenly from the water bath to the oil.' }
+        ],
+        procedure: [
+          'Level the viscometer using the base screws and spirit level. Close the agate jet firmly with the ball valve.',
+          'Fill the outer bath with water and pour clean, dry oil into the inner cup up to the pointer mark.',
+          'Place the dry 50 mL Kohlrausch flask below the jet. Heat and stir the water bath to target temperature (e.g., 30°C).',
+          'Lift the ball valve and simultaneously start the stopwatch. Stop it the moment oil hits the 50 mL mark.',
+          'Repeat the flow reading at 40°C, 50°C, and 60°C.'
+        ],
+        precautions: [
+          'Keep the apparatus strictly horizontal.',
+          'Do not let the oil stream touch the flask neck wall.',
+          'Clean and dry the oil cup and jet thoroughly before each run.',
+          'Maintain constant bath temperature by stirring regularly.'
+        ],
+        resultSummary: 'Viscosity drops from 142 Redwood sec (30°C) → 108 sec (40°C) → 82 sec (50°C) → 64 sec (60°C).',
+        tableHeaders: ['S.No.', 'Temp.', 'Flow Time (50 mL)', 'Inference'],
+        tableRows: [
+          ['1', '30°C', '142 sec', 'Highest viscosity'],
+          ['2', '40°C', '108 sec', 'Thins slightly'],
+          ['3', '50°C', '82 sec', 'Faster flow'],
+          ['4', '60°C', '64 sec', 'Lowest viscosity']
+        ],
+        calcType: 'redwood',
+        viva: [
+          { q: 'What is Viscosity?', a: 'The internal resistance offered by a liquid to its own flow.' },
+          { q: 'What is a Redwood second?', a: 'The time in seconds required for 50 mL of oil to flow through the standard Redwood agate jet.' },
+          { q: 'How does temperature affect viscosity?', a: 'Viscosity decreases as temperature increases (for liquids).' },
+          { q: 'What is the diameter of the jet in Redwood No. 1?', a: '1.62 mm (length 10 mm).' },
+          { q: 'Why is the oil cup made of silvered brass?', a: 'To resist corrosion and ensure fast, uniform heat transfer.' },
+          { q: 'What is Viscosity Index (VI)?', a: 'A measure of how little an oil’s viscosity changes with temperature. Higher VI means better oil.' },
+          { q: 'Why is a Kohlrausch flask used?', a: 'It has a wide mouth and a precise 50 mL calibration mark on the neck to collect oil cleanly.' }
+        ]
+      },
+      {
+        id: 'cloud',
+        num: '05',
+        short: 'Cloud & Pour Point',
+        title: 'Cloud Point & Pour Point of Oil',
+        type: 'Cold-Weather Oil Test',
+        unitLabel: '°C',
+        modes: [
+          { key: 'std', label: 'Ice + NaCl Bath (+2°C / −4°C)' }
+        ],
+        steps: [
+          { pct: 0, text: 'Oil at 10°C inside flat-bottomed jar surrounded by air jacket and ice + salt cooling bath.' },
+          { pct: 42, text: '2°C reached! Tiny white paraffin wax crystals appear at bottom → CLOUD POINT.' },
+          { pct: 76, text: 'Cooling continues to −7°C. Jar is tilted horizontally for 5 seconds — oil stops moving!' },
+          { pct: 100, text: 'Pour Point = −7°C + 3°C = −4°C (lowest temperature where oil still pours).' }
+        ],
+        legend: [
+          { color: '#fde68a', label: '10°C: Clear Liquid Oil' },
+          { color: '#e0f2fe', label: '2°C: Cloudy Wax Crystals' },
+          { color: '#94a3b8', label: '−7°C Stop (+3°C → −4°C Pour)' }
+        ],
+        aim: 'To determine the cloud point and pour point of a given lubricating oil sample.',
+        apparatus: 'Flat-bottomed test jar, air jacket, cork disc, gasket ring, cooling bath jar, low-temp thermometer (−30°C to +50°C), crushed ice + NaCl.',
+        chemicals: 'Given lubricating oil sample, crushed ice, common salt (freezing mixture).',
+        theory: 'Lubricating oils contain dissolved paraffin wax. As temperature falls, this wax begins to separate as tiny solid crystals. Cloud Point is the temperature where the oil first turns hazy/cloudy. Pour Point is the lowest temperature at which oil still flows when tilted horizontally for 5 seconds. Below the pour point, oil solidifies and blocks pumps and bearings in cold climates.',
+        reactions: ['Physical phase change (wax crystallisation on cooling).'],
+        minorDetails: [
+          { q: 'Why add +3°C for Pour Point?', a: 'We check every 3°C drop. When the oil fails to flow at T, the last temperature where it could still move is T + 3°C.' },
+          { q: 'Why use an Air Jacket?', a: 'It prevents sudden thermal shock by ensuring slow, uniform cooling from the ice-salt bath.' },
+          { q: 'Why add NaCl to crushed ice?', a: 'Salt creates a freezing mixture that lowers the bath temperature well below 0°C (down to about −18°C).' }
+        ],
+        procedure: [
+          'Fill the dry test jar with oil up to the mark (~5 cm) and insert the cork with low-temp thermometer.',
+          'Place the cork disc inside the air jacket, add the gasket ring, and lower the jar into the ice-salt bath.',
+          'Check every 1°C drop quickly (within 3 sec). Note the first hazy wax cloud as Cloud Point (2°C).',
+          'Continue cooling; check every 3°C drop by tilting horizontally for 5 sec. When oil shows no movement (−7°C), add +3°C to report Pour Point (−4°C).'
+        ],
+        precautions: [
+          'Ensure oil and glassware are completely moisture-free.',
+          'Never keep the jar out of the bath longer than 3 seconds during checks.',
+          'Keep the thermometer bulb centered without touching the glass wall.'
+        ],
+        resultSummary: 'Cloud Point = 2°C | Pour Point = −4°C.',
+        tableHeaders: ['S.No.', 'Temp.', 'Visual Appearance', 'Result Point'],
+        tableRows: [
+          ['1', '10°C', 'Clear & transparent', '—'],
+          ['2', '2°C', 'Hazy wax cloud appears', 'Cloud Point = 2°C'],
+          ['3', '−7°C', 'No flow for 5 sec when tilted', 'Pour = −7 + 3 = −4°C']
+        ],
+        calcType: 'cloud',
+        viva: [
+          { q: 'Define Cloud Point.', a: 'The temperature at which dissolved wax first crystallises, giving the oil a cloudy or hazy look.' },
+          { q: 'Define Pour Point.', a: 'The lowest temperature at which oil continues to flow or pour when cooled under standard conditions.' },
+          { q: 'Why is +3°C added to the no-flow temperature?', a: 'Because readings are taken at 3°C intervals; adding 3°C reports the last temperature at which flow occurred.' },
+          { q: 'Why is the freezing mixture made of ice and salt?', a: 'Common salt lowers the freezing point of water, allowing temperatures well below 0°C.' },
+          { q: 'What is the purpose of the air jacket?', a: 'It acts as an insulating barrier to cool the oil slowly and uniformly.' },
+          { q: 'What type of oil is best for cold regions/refrigerators?', a: 'Oil with a very low cloud point and pour point so it never solidifies inside pipes.' }
+        ]
+      },
+      {
+        id: 'coal',
+        num: '06',
+        short: 'Coal Analysis',
+        title: 'Proximate Analysis of Coal',
+        type: 'Thermal Gravimetric Test',
+        unitLabel: '%',
+        modes: [
+          { key: 'm', label: '1. Moisture (105–110°C)' },
+          { key: 'vm', label: '2. Volatile Matter (925°C)' },
+          { key: 'ash', label: '3. Ash (725°C)' }
+        ],
+        steps: [
+          { pct: 0, text: 'Weigh 1.000 g powdered coal inside a clean dry silica crucible.' },
+          { pct: 33, text: 'Stage 1 (Moisture): Uncovered in Hot Air Oven at 105–110°C for 1 hr → 4.50% weight loss.' },
+          { pct: 66, text: 'Stage 2 (Volatile Matter): Covered with lid in Muffle Furnace at 925°C for 7 min → 26.50% loss.' },
+          { pct: 100, text: 'Stage 3 (Ash): Open air at 725°C for 30 min → 12.00% ash | Fixed Carbon = 57.00%.' }
+        ],
+        legend: [
+          { color: '#38bdf8', label: '105°C Oven: Moisture' },
+          { color: '#f97316', label: '925°C Covered: Volatile Matter' },
+          { color: '#cbd5e1', label: '725°C Open: Ash Residue' }
+        ],
+        aim: 'To determine Moisture %, Volatile Matter %, Ash %, and Fixed Carbon % of a given coal sample.',
+        apparatus: 'Silica crucible with lid, electric hot air oven (105–110°C), muffle furnace (up to 950°C), desiccator, crucible tongs, analytical balance.',
+        chemicals: 'Finely powdered dry coal sample.',
+        theory: 'Proximate analysis quickly measures coal quality without complex chemical digestion. Good fuel coal should have low moisture (moisture wastes heat on evaporation), low ash (ash produces clinkers and cuts calorific value), moderate volatile matter, and high fixed carbon (gives strong heating power).',
+        reactions: ['Fixed Carbon (%) = 100 − (Moisture % + Volatile Matter % + Ash %)'],
+        minorDetails: [
+          { q: 'Why cool in a desiccator?', a: 'Hot dry coal rapidly absorbs moisture from room air if left open, ruining your weighing.' },
+          { q: 'Why cover crucible for Volatile Matter?', a: 'To heat in the absence of air (pyrolysis) so only gases escape and fixed carbon doesn’t burn.' },
+          { q: 'Why keep lid OFF for Ash test?', a: 'Oxygen must enter freely to burn off all carbon completely, leaving only non-combustible mineral ash.' }
+        ],
+        procedure: [
+          'Moisture: Heat 1.000 g powdered coal in an uncovered silica crucible at 105–110°C for 1 hour. Cool in desiccator & weigh.',
+          'Volatile Matter: Cover crucible with lid; heat in muffle furnace at 925 ± 20°C for exactly 7 min. Cool & weigh.',
+          'Ash: Remove lid; heat residue at 700–750°C for 30 min until constant ash weight remains.',
+          'Fixed Carbon: Subtract (Moisture % + VM % + Ash %) from 100.'
+        ],
+        precautions: [
+          'Always use tongs to handle hot crucibles.',
+          'Cool inside a desiccator before every weighing.',
+          'Keep the furnace door closed during the 7-minute VM test.'
+        ],
+        resultSummary: 'Moisture = 4.50% | Volatile Matter = 26.50% | Ash = 12.00% | Fixed Carbon = 57.00%.',
+        tableHeaders: ['Component', 'Coal Wt.', 'Loss / Residue', 'Result %'],
+        tableRows: [
+          ['Moisture (105°C, 1 hr)', '1.000 g', '0.045 g (loss)', '4.50%'],
+          ['Volatile Matter (925°C, 7m)', '1.000 g', '0.265 g (loss)', '26.50%'],
+          ['Ash Content (725°C, 30m)', '1.000 g', '0.120 g (ash)', '12.00%'],
+          ['Fixed Carbon', '—', '100 − (M+VM+Ash)', '57.00%']
+        ],
+        calcType: 'coal',
+        viva: [
+          { q: 'What are the four components of proximate analysis?', a: 'Moisture, Volatile Matter, Ash, and Fixed Carbon.' },
+          { q: 'Why is high moisture undesirable in coal?', a: 'It adds transport cost and consumes latent heat to evaporate during burning.' },
+          { q: 'Why is the lid kept on during the Volatile Matter test?', a: 'To exclude air so fixed carbon does not burn away.' },
+          { q: 'Why do we use a desiccator?', a: 'To cool hot crucibles in a dry atmosphere so they do not re-absorb moisture.' },
+          { q: 'What is the difference between Proximate and Ultimate analysis?', a: 'Proximate gives Moisture/VM/Ash/FC; Ultimate gives exact elemental % of C, H, N, S, and O.' },
+          { q: 'Which coal has the highest fixed carbon?', a: 'Anthracite (90–95% carbon).' }
+        ]
+      },
+      {
+        id: 'para',
+        num: '07',
+        short: 'Paracetamol',
+        title: 'Preparation of Paracetamol',
+        type: 'Organic Drug Synthesis',
+        unitLabel: 'min',
+        modes: [
+          { key: 'std', label: 'Reflux & Crystallisation' }
+        ],
+        steps: [
+          { pct: 0, text: '2.0 g p-aminophenol + 20 mL water + 3.0 mL acetic anhydride loaded into RB flask.' },
+          { pct: 38, text: 'Reflux on boiling water bath for 15 min — vapours condense in Liebig condenser & fall back.' },
+          { pct: 74, text: 'Hot clear liquid poured into crushed ice bath with stirring → white crude crystals appear.' },
+          { pct: 100, text: 'Filtered, washed with ice-cold water & recrystallised → pure white needles (MP = 169°C).' }
+        ],
+        legend: [
+          { color: '#fde68a', label: 'RB Flask (Refluxing)' },
+          { color: '#38bdf8', label: 'Liebig Water Condenser' },
+          { color: '#f8fafc', label: 'Pure Crystals (MP 169°C)' }
+        ],
+        aim: 'To synthesise and purify paracetamol (N-acetyl-p-aminophenol) from p-aminophenol.',
+        apparatus: '100 mL round-bottom flask, Liebig reflux condenser, water bath, 250 mL beaker, filter funnel, filter paper, melting point capillary.',
+        chemicals: 'p-Aminophenol (2.0 g), Acetic anhydride (3.0 mL), Distilled water (20 mL + hot water for recrystallisation), crushed ice.',
+        theory: 'Paracetamol is a widely used analgesic (pain-reliever) and antipyretic (fever-reducer). It is prepared by selective N-acetylation: p-aminophenol reacts with acetic anhydride in water so the –NH₂ group turns into an amide (–NHCOCH₃) group while leaving the phenolic –OH intact.',
+        reactions: [
+          'HO–C₆H₄–NH₂ (p-Aminophenol) + (CH₃CO)₂O → HO–C₆H₄–NHCOCH₃ (Paracetamol) + CH₃COOH'
+        ],
+        minorDetails: [
+          { q: 'Why does water flow bottom-to-top in condenser?', a: 'So the outer jacket fills completely without trapped air bubbles for maximum cooling efficiency.' },
+          { q: 'Why wash with ice-cold water only?', a: 'Paracetamol dissolves easily in hot water (~5 g/100 mL), so warm water would wash away your yield.' },
+          { q: 'What is the melting point of pure paracetamol?', a: '169–170°C.' }
+        ],
+        procedure: [
+          'Place 2.0 g p-aminophenol, 20 mL distilled water, and 3.0 mL acetic anhydride in a 100 mL RB flask.',
+          'Attach the Liebig reflux condenser and heat on a boiling water bath for 15 minutes until completely dissolved.',
+          'Cool and pour the liquid slowly onto crushed ice with constant stirring.',
+          'Filter the white crystals, wash with ice-cold water, recrystallise from hot water, dry, and check melting point.'
+        ],
+        precautions: [
+          'Handle acetic anhydride in a well-ventilated area (pungent fumes).',
+          'Use ice-cold water for washing crude crystals.',
+          'Dry crystals thoroughly before measuring melting point.'
+        ],
+        resultSummary: 'White crystalline needles obtained | Yield ≈ 2.1 g (76%) | Melting Point = 169°C.',
+        tableHeaders: ['Parameter', 'Observed Value', 'Standard / Lit. Value'],
+        tableRows: [
+          ['Appearance', 'White needle crystals', 'White crystalline solid'],
+          ['Yield', '2.1 g (76%)', '70–85%'],
+          ['Melting Point', '169°C', '169–170°C']
+        ],
+        calcType: 'para',
+        viva: [
+          { q: 'What is the chemical name of Paracetamol?', a: 'N-acetyl-p-aminophenol (or 4-acetamidophenol).' },
+          { q: 'What type of drug is Paracetamol?', a: 'Analgesic (painkiller) and Antipyretic (reduces fever).' },
+          { q: 'What reaction converts p-aminophenol into paracetamol?', a: 'Acetylation (using acetic anhydride).' },
+          { q: 'Why is it safer than aspirin for stomach patients?', a: 'It does not cause gastric irritation or thin blood like aspirin.' },
+          { q: 'What is the melting point of pure paracetamol?', a: '169–170°C.' },
+          { q: 'Why do we pour the hot mixture onto crushed ice?', a: 'Paracetamol is poorly soluble in cold water, so rapid chilling forces crisp crystals to precipitate out.' }
+        ]
+      },
+      {
+        id: 'aspirin',
+        num: '08',
+        short: 'Aspirin',
+        title: 'Preparation of Aspirin (Acetylsalicylic Acid)',
+        type: 'Organic Drug Synthesis',
+        unitLabel: '°C',
+        modes: [
+          { key: 'std', label: '50–60°C Water Bath Synthesis' }
+        ],
+        steps: [
+          { pct: 0, text: '2.0 g dry salicylic acid + 4.0 mL acetic anhydride + 2–3 drops conc. H₂SO₄ in dry flask.' },
+          { pct: 40, text: 'Warm gently on water bath at 50–60°C for 15 min with swirling until clear.' },
+          { pct: 75, text: 'Pour into 100 mL ice-cold water & scratch inner wall with glass rod → white crystals form.' },
+          { pct: 100, text: 'Filtered, washed with cold water & dried → pure white needles (MP = 135°C).' }
+        ],
+        legend: [
+          { color: '#fde68a', label: '50–60°C Acetylation Bath' },
+          { color: '#7dd3fc', label: 'Ice-Cold Water Precipitation' },
+          { color: '#ffffff', label: 'Aspirin Needles (MP 135°C)' }
+        ],
+        aim: 'To synthesise aspirin (acetylsalicylic acid) from salicylic acid using acetic anhydride.',
+        apparatus: '100 mL dry conical flask, 250 mL beaker, water bath, thermometer, glass stirring rod, filter funnel, filter paper.',
+        chemicals: 'Salicylic acid (2.0 g), Acetic anhydride (4.0 mL), Conc. H₂SO₄ (2–3 drops), ice-cold distilled water.',
+        theory: 'Aspirin is an analgesic, antipyretic, and anti-inflammatory drug (also prescribed in low doses as a blood thinner to prevent heart attacks). Here the phenolic –OH group of salicylic acid is acetylated into an ester (–OCOCH₃) by acetic anhydride using conc. H₂SO₄ as catalyst.',
+        reactions: [
+          'C₆H₄(OH)COOH + (CH₃CO)₂O → (Conc. H₂SO₄, 50–60°C) C₆H₄(OCOCH₃)COOH (Aspirin) + CH₃COOH'
+        ],
+        minorDetails: [
+          { q: 'Why must all glassware be completely dry?', a: 'Even small droplets of water hydrolyse acetic anhydride into acetic acid before it can react.' },
+          { q: 'Role of conc. H₂SO₄?', a: 'Acts as an acid catalyst that speeds up acetylation of the –OH group.' },
+          { q: 'Why scratch beaker walls with a glass rod?', a: 'Microscopic glass scratches act as nucleation sites to kickstart rapid crystal growth.' }
+        ],
+        procedure: [
+          'Take 2.0 g dry salicylic acid, 4.0 mL acetic anhydride, and 2–3 drops conc. H₂SO₄ in a dry conical flask.',
+          'Warm on a water bath strictly at 50–60°C for 15 minutes with occasional swirling.',
+          'Cool to room temp and pour into 100 mL ice-cold water in a beaker. Scratch inner wall with glass rod.',
+          'Filter the white aspirin crystals, wash with cold water, dry between filter papers, and verify MP.'
+        ],
+        precautions: [
+          'Use completely dry glassware.',
+          'Do not overheat above 60°C (causes side reactions).',
+          'Add conc. H₂SO₄ carefully drop by drop.'
+        ],
+        resultSummary: 'White needle crystals obtained | Yield ≈ 2.15 g (82%) | Melting Point = 135°C.',
+        tableHeaders: ['Parameter', 'Observed Value', 'Standard / Lit. Value'],
+        tableRows: [
+          ['Appearance', 'White needle crystals', 'White crystalline needles'],
+          ['Yield', '2.15 g (82%)', '75–88%'],
+          ['Melting Point', '135°C', '135–136°C']
+        ],
+        calcType: 'aspirin',
+        viva: [
+          { q: 'What is the chemical name of Aspirin?', a: 'Acetylsalicylic acid (2-acetoxybenzoic acid).' },
+          { q: 'What is the role of concentrated H₂SO₄?', a: 'It acts as an acid catalyst to protonate acetic anhydride and accelerate the reaction.' },
+          { q: 'Why do we use acetic anhydride instead of acetic acid?', a: 'Acetic anhydride is far more reactive and prevents reversible water formation.' },
+          { q: 'What are the medicinal uses of Aspirin?', a: 'Analgesic, antipyretic, anti-inflammatory, and anti-platelet (prevents blood clots).' },
+          { q: 'What is the melting point of pure aspirin?', a: '135–136°C.' },
+          { q: 'How do you test purity of aspirin with FeCl₃?', a: 'Pure aspirin gives no colour with FeCl₃; unreacted salicylic acid turns violet!' }
+        ]
+      }
+    ];
+
+    const LAB_BASICS = [
+      { title: 'Normality (N)', body: 'Number of gram-equivalents of solute dissolved in 1 litre of solution.' },
+      { title: 'Molarity (M)', body: 'Number of moles of solute dissolved in 1 litre of solution.' },
+      { title: 'End Point vs. Equivalence Point', body: 'Equivalence point is the theoretical moment reactants finish stoichiometrically. End point is the visible indicator colour change right after it.' },
+      { title: 'Primary Standard', body: 'A highly pure, stable substance used to prepare a solution of exact known concentration (e.g., standard hard water).' },
+      { title: 'Secondary Standard', body: 'A solution whose concentration is determined by titrating against a primary standard (e.g., hypo or EDTA).' },
+      { title: 'Standardisation', body: 'Process of finding the exact strength of a prepared solution by titrating it with a primary standard.' }
+    ];
+
+    // =========================================================================
+    // APP STATE & PERSISTENCE
+    // =========================================================================
+    let state = {
+      expId: 'edta',
+      tab: 'theory',
+      modeKey: 'std',
+      progress: 0,
+      playing: false,
+      speed: 1,
+      bubblesOn: true,
+      practiced: {},
+      theme: 'aurora'
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('pk_chem_lab_v1') || '{}');
+      if (saved && saved.practiced) state.practiced = saved.practiced;
+      if (saved && saved.theme) state.theme = saved.theme;
+    } catch (_) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('pk_chem_lab_v1', JSON.stringify({ practiced: state.practiced, theme: state.theme }));
+      } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // SMOOTH 3D IRIDESCENT BUBBLE BACKGROUND CANVAS
+    // =========================================================================
+    const bgCanvas = document.getElementById('bg-bubbles');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bubbles = [];
+    let pointerX = 0.5, pointerY = 0.5;
+    let bubbleTime = 0;
+
+    function resizeBg() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+
+    window.addEventListener('pointermove', (e) => {
+      pointerX = e.clientX / Math.max(1, window.innerWidth);
+      pointerY = e.clientY / Math.max(1, window.innerHeight);
+    });
+
+    function initBubbles() {
+      bubbles = Array.from({ length: 22 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 22 + Math.random() * 78,
+        vx: (Math.random() - 0.5) * 0.00025,
+        vy: -0.0002 - Math.random() * 0.00038,
+        hueOffset: i * 19,
+        phase: Math.random() * Math.PI * 2,
+        depth: 0.35 + Math.random() * 0.85
+      }));
+    }
+    initBubbles();
+
+    function getThemeHues() {
+      const raw = getComputedStyle(document.body).getPropertyValue('--bubble-hues').trim();
+      const parts = raw.split(',').map((s) => parseFloat(s.trim())).filter((n) => !isNaN(n));
+      return parts.length === 3 ? parts : [170, 195, 220];
+    }
+
+    function drawBubbles() {
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      if (state.bubblesOn) {
+        bubbleTime += 0.012;
+        const hues = getThemeHues();
+        const w = bgCanvas.width, h = bgCanvas.height;
+
+        for (let i = 0; i < bubbles.length; i++) {
+          const b = bubbles[i];
+          b.x += b.vx + Math.sin(bubbleTime + b.phase) * 0.00018;
+          b.y += b.vy;
+          if (b.y < -0.18) { b.y = 1.18; b.x = Math.random(); }
+          if (b.x < -0.15) b.x = 1.15;
+          if (b.x > 1.15) b.x = -0.15;
+
+          const px = b.x * w + (pointerX - 0.5) * 55 * b.depth;
+          const py = b.y * h + (pointerY - 0.5) * 40 * b.depth;
+          const r = b.r * (0.94 + Math.sin(bubbleTime * 1.4 + b.phase) * 0.06);
+
+          const hue1 = (hues[i % 3] + Math.sin(bubbleTime * 0.6 + b.phase) * 24) % 360;
+          const hue2 = (hues[(i + 1) % 3] + Math.cos(bubbleTime * 0.5 + b.phase) * 24) % 360;
+
+          const grad = bgCtx.createRadialGradient(px - r * 0.32, py - r * 0.32, r * 0.08, px, py, r);
+          grad.addColorStop(0, `hsla(${hue1}, 95%, 92%, 0.42)`);
+          grad.addColorStop(0.45, `hsla(${hue2}, 82%, 68%, 0.14)`);
+          grad.addColorStop(0.84, `hsla(${hue1}, 90%, 72%, 0.24)`);
+          grad.addColorStop(1, `hsla(${hue2}, 90%, 82%, 0.02)`);
+
+          bgCtx.beginPath();
+          bgCtx.arc(px, py, r, 0, Math.PI * 2);
+          bgCtx.fillStyle = grad;
+          bgCtx.fill();
+
+          bgCtx.lineWidth = 1.1;
+          bgCtx.strokeStyle = `hsla(${hue1}, 95%, 88%, 0.26)`;
+          bgCtx.stroke();
+
+          // Glossy 3D specular highlight
+          bgCtx.beginPath();
+          bgCtx.ellipse(px - r * 0.34, py - r * 0.36, r * 0.24, r * 0.12, -Math.PI / 4, 0, Math.PI * 2);
+          bgCtx.fillStyle = 'rgba(255,255,255,0.48)';
+          bgCtx.fill();
+        }
+      }
+      requestAnimationFrame(drawBubbles);
+    }
+    requestAnimationFrame(drawBubbles);
+
+    // =========================================================================
+    // THREE.JS 3D LIVE EXPERIMENT SCENES (WITH AUTOMATIC FALLBACK)
+    // =========================================================================
+    const threeContainer = document.getElementById('three-container');
+    let scene, camera, renderer, labGroup;
+    let threeAvailable = false;
+    let dragActive = false, lastDX = 0, lastDY = 0, rotY = 0.28, rotX = 0.12;
+    let animParts = {};
+
+    function initThree() {
+      try {
+        if (typeof THREE === 'undefined') return;
+        scene = new THREE.Scene();
+        const w = Math.max(300, threeContainer.clientWidth || 560);
+        const h = Math.max(260, threeContainer.clientHeight || 410);
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(0, 1.5, 8.6);
+        camera.lookAt(0, 0.4, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        threeContainer.innerHTML = '';
+        threeContainer.appendChild(renderer.domElement);
+
+        const amb = new THREE.AmbientLight(0xffffff, 0.72);
+        scene.add(amb);
+        const key = new THREE.DirectionalLight(0xfff7ed, 1.15);
+        key.position.set(5, 8, 6);
+        scene.add(key);
+        const rim = new THREE.PointLight(0x5eead4, 0.9, 25);
+        rim.position.set(-5, 3, -3);
+        scene.add(rim);
+
+        // Lab bench floor disc
+        const bench = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.2, 4.4, 0.24, 48),
+          new THREE.MeshStandardMaterial({ color: 0x132638, roughness: 0.45, metalness: 0.25 })
+        );
+        bench.position.y = -2.2;
+        scene.add(bench);
+
+        labGroup = new THREE.Group();
+        scene.add(labGroup);
+        threeAvailable = true;
+
+        window.addEventListener('resize', () => {
+          if (!renderer) return;
+          const nw = Math.max(260, threeContainer.clientWidth);
+          const nh = Math.max(260, threeContainer.clientHeight);
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        });
+
+        const wrap = document.getElementById('stage-wrap');
+        wrap.addEventListener('pointerdown', (e) => {
+          dragActive = true;
+          lastDX = e.clientX;
+          lastDY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => { dragActive = false; });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragActive) return;
+          rotY += (e.clientX - lastDX) * 0.009;
+          rotX = Math.max(-0.45, Math.min(0.65, rotX + (e.clientY - lastDY) * 0.006));
+          lastDX = e.clientX;
+          lastDY = e.clientY;
+        });
+      } catch (err) {
+        threeAvailable = false;
+      }
+    }
+
+    function glassMat(color = 0xdbeafe, opacity = 0.34) {
+      return new THREE.MeshPhysicalMaterial({
+        color, transparent: true, opacity, roughness: 0.12, metalness: 0.05, clearcoat: 1.0
+      });
+    }
+
+    function clearLabGroup() {
+      if (!labGroup) return;
+      while (labGroup.children.length > 0) labGroup.remove(labGroup.children[0]);
+      animParts = {};
+    }
+
+    function buildTitrationScene(isIodo) {
+      clearLabGroup();
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 1.8), standMat);
+      base.position.set(0, -1.98, 0);
+      labGroup.add(base);
+
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.2, 16), standMat);
+      rod.position.set(-1.0, 0.62, 0);
+      labGroup.add(rod);
+
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.16), standMat);
+      clamp.position.set(-0.45, 1.5, 0);
+      labGroup.add(clamp);
+
+      const tile = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.08, 1.3),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+      );
+      tile.position.set(0.15, -1.85, 0);
+      labGroup.add(tile);
+
+      // Burette
+      const burette = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.8, 24), glassMat(0xe0f2fe, 0.42));
+      burette.position.set(0.15, 1.45, 0);
+      labGroup.add(burette);
+
+      const titrant = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 2.4, 20),
+        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.72 })
+      );
+      titrant.position.set(0.15, 1.35, 0);
+      labGroup.add(titrant);
+
+      const stopcock = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0x0f766e }));
+      stopcock.rotation.z = Math.PI / 2;
+      stopcock.position.set(0.15, 0.0, 0);
+      labGroup.add(stopcock);
+
+      // Falling Drop
+      const drop = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+      );
+      drop.position.set(0.15, -0.25, 0);
+      labGroup.add(drop);
+
+      // Conical Flask
+      const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.85, 1.25, 32, 1, false), glassMat(0xf8fafc, 0.32));
+      flask.position.set(0.15, -1.18, 0);
+      labGroup.add(flask);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 24), glassMat(0xf8fafc, 0.36));
+      neck.position.set(0.15, -0.45, 0);
+      labGroup.add(neck);
+
+      const liquidMat = new THREE.MeshStandardMaterial({
+        color: isIodo ? 0xb45309 : 0xbe123c, transparent: true, opacity: 0.85, roughness: 0.2
+      });
+      const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.78, 0.56, 32), liquidMat);
+      liquid.position.set(0.15, -1.48, 0);
+      labGroup.add(liquid);
+
+      animParts = { type: isIodo ? 'iodo' : 'edta', drop, liquidMat, titrant, flask, liquid };
+    }
+
+    function buildFlashScene() {
+      clearLabGroup();
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
+      const airBath = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 1.6, 32), glassMat(0x94a3b8, 0.42));
+      airBath.position.set(0, -0.35, 0);
+      labGroup.add(airBath);
+
+      const brassCup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 0.95, 1.25, 32),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28 })
+      );
+      brassCup.position.set(0, -0.25, 0);
+      labGroup.add(brassCup);
+
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.16, 32), standMat);
+      lid.position.set(0, 0.45, 0);
+      labGroup.add(lid);
+
+      const stirrer = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 12), standMat);
+      stirrer.position.set(0.35, 1.25, 0);
+      labGroup.add(stirrer);
+
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 20), new THREE.MeshStandardMaterial({ color: 0x0f766e }));
+      knob.position.set(0.35, 2.18, 0);
+      labGroup.add(knob);
+
+      const therm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.1, 14), glassMat(0xffffff, 0.65));
+      therm.position.set(-0.35, 1.25, 0);
+      labGroup.add(therm);
+
+      const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.75, 20), standMat);
+      burner.position.set(0, -1.68, 0);
+      labGroup.add(burner);
+
+      const baseFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.2, 0.48, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
+      );
+      baseFlame.position.set(0, -1.16, 0);
+      labGroup.add(baseFlame);
+
+      const flashSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.75, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 })
+      );
+      flashSphere.position.set(0, 0.85, 0);
+      labGroup.add(flashSphere);
+
+      animParts = { type: 'flash', baseFlame, flashSphere, knob };
+    }
+
+    function buildRedwoodScene() {
+      clearLabGroup();
+      const bath = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 1.65, 32), glassMat(0x38bdf8, 0.34));
+      bath.position.set(0, 0.45, 0);
+      labGroup.add(bath);
+
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.76, 0.76, 1.45, 32),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.22 })
+      );
+      cup.position.set(0, 0.55, 0);
+      labGroup.add(cup);
+
+      const oilMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25 });
+      const oilStream = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.45, 12), oilMat);
+      oilStream.position.set(0, -0.78, 0);
+      labGroup.add(oilStream);
+
+      const ballValve = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.5 }));
+      ballValve.position.set(0, -0.1, 0);
+      labGroup.add(ballValve);
+
+      const flask = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), glassMat(0xf8fafc, 0.38));
+      flask.position.set(0, -1.5, 0);
+      labGroup.add(flask);
+
+      const collected = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.45, 0.5, 24), oilMat);
+      collected.position.set(0, -1.72, 0);
+      labGroup.add(collected);
+
+      const sideTube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 16), glassMat(0x7dd3fc, 0.5));
+      sideTube.rotation.z = 0.75;
+      sideTube.position.set(-1.65, -0.05, 0);
+      labGroup.add(sideTube);
+
+      animParts = { type: 'redwood', oilStream, ballValve, collected };
+    }
+
+    function buildCloudScene() {
+      clearLabGroup();
+      const iceBath = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 2.2, 32), glassMat(0x7dd3fc, 0.35));
+      iceBath.position.set(0, -0.65, 0);
+      labGroup.add(iceBath);
+
+      const pivot = new THREE.Group();
+      pivot.position.set(0, -0.2, 0);
+      labGroup.add(pivot);
+
+      const airJacket = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 2.4, 28), glassMat(0xe2e8f0, 0.32));
+      pivot.add(airJacket);
+
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 2.1, 24), glassMat(0xfef3c7, 0.45));
+      pivot.add(jar);
+
+      const oilMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.82 });
+      const oil = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 1.3, 24), oilMat);
+      oil.position.y = -0.35;
+      pivot.add(oil);
+
+      const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.25, 24), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+      cork.position.y = 1.05;
+      pivot.add(cork);
+
+      const therm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 12), glassMat(0xffffff, 0.7));
+      therm.position.y = 0.7;
+      pivot.add(therm);
+
+      animParts = { type: 'cloud', pivot, oilMat };
+    }
+
+    function buildCoalScene() {
+      clearLabGroup();
+      const mkChamber = (x, bodyColor, glowColor) => {
+        const g = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.3), new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, metalness: 0.3 }));
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 0.2), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.75 }));
+        inner.position.set(0, 0, 0.62);
+        const crucible = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.32, 20), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        crucible.position.set(0, -0.18, 0.68);
+        g.add(box, inner, crucible);
+        g.position.set(x, -0.35, 0);
+        labGroup.add(g);
+        return inner;
+      };
+      const g1 = mkChamber(-2.0, 0x334155, 0x38bdf8);
+      const g2 = mkChamber(0, 0x451a03, 0xf97316);
+      const g3 = mkChamber(2.0, 0x334155, 0xfacc15);
+      animParts = { type: 'coal', g1, g2, g3 };
+    }
+
+    function buildSynthesisScene(isAspirin) {
+      clearLabGroup();
+      const waterBath = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.0, 32), glassMat(0x7dd3fc, 0.38));
+      waterBath.position.set(-0.9, -1.35, 0);
+      labGroup.add(waterBath);
+
+      const flask = isAspirin
+        ? new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.82, 1.2, 28), glassMat(0xfef3c7, 0.55))
+        : new THREE.Mesh(new THREE.SphereGeometry(0.75, 28, 28), glassMat(0xfef3c7, 0.55));
+      flask.position.set(-0.9, -0.95, 0);
+      labGroup.add(flask);
+
+      const condenser = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.2, 24), glassMat(0xbae6fd, 0.45));
+      condenser.position.set(-0.9, 0.9, 0);
+      labGroup.add(condenser);
+
+      const iceBeaker = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.45, 28), glassMat(0xe0f2fe, 0.38));
+      iceBeaker.position.set(1.45, -1.05, 0);
+      labGroup.add(iceBeaker);
+
+      const crystalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe2e8f0, emissiveIntensity: 0.25 });
+      const crystals = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.1, 24), crystalMat);
+      crystals.position.set(1.45, -1.62, 0);
+      labGroup.add(crystals);
+
+      animParts = { type: isAspirin ? 'aspirin' : 'para', crystals, flask, condenser };
+    }
+
+    function buildSceneForExp(expId) {
+      if (!threeAvailable) return;
+      if (expId === 'edta') buildTitrationScene(false);
+      else if (expId === 'iodo') buildTitrationScene(true);
+      else if (expId === 'flash') buildFlashScene();
+      else if (expId === 'redwood') buildRedwoodScene();
+      else if (expId === 'cloud') buildCloudScene();
+      else if (expId === 'coal') buildCoalScene();
+      else if (expId === 'para') buildSynthesisScene(false);
+      else if (expId === 'aspirin') buildSynthesisScene(true);
+    }
+
+    let lastFrameTime = performance.now();
+    function updateThree(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.playing) {
+        state.progress += dt * 11 * state.speed;
+        if (state.progress >= 100) {
+          state.progress = 100;
+          state.playing = false;
+          document.getElementById('sim-play-label').textContent = 'Replay 3D';
+        }
+        document.getElementById('sim-progress').value = Math.round(state.progress);
+        document.getElementById('sim-pct').textContent = `${Math.round(state.progress)}%`;
+        updateLiveReadout();
+      }
+
+      if (threeAvailable && renderer && labGroup) {
+        if (!dragActive) rotY += dt * 0.18;
+        labGroup.rotation.y = rotY;
+        labGroup.rotation.x = rotX;
+        const p = state.progress / 100;
+
+        if (animParts.type === 'edta') {
+          animParts.drop.position.y = -0.25 - ((now * 0.004 * state.speed) % 1.15);
+          animParts.drop.visible = state.playing || (p > 0 && p < 0.99);
+          animParts.titrant.scale.y = Math.max(0.18, 1 - p * 0.65);
+          const c = new THREE.Color();
+          if (p < 0.72) c.setHex(0xbe123c);
+          else if (p < 0.9) c.lerpColors(new THREE.Color(0xbe123c), new THREE.Color(0x7e22ce), (p - 0.72) / 0.18);
+          else c.lerpColors(new THREE.Color(0x7e22ce), new THREE.Color(0x0284c7), (p - 0.9) / 0.1);
+          animParts.liquidMat.color.copy(c);
+        } else if (animParts.type === 'iodo') {
+          animParts.drop.position.y = -0.25 - ((now * 0.004 * state.speed) % 1.15);
+          animParts.drop.visible = state.playing || (p > 0 && p < 0.99);
+          animParts.titrant.scale.y = Math.max(0.18, 1 - p * 0.65);
+          const c = new THREE.Color();
+          if (p < 0.45) c.lerpColors(new THREE.Color(0x92400e), new THREE.Color(0xfde047), p / 0.45);
+          else if (p < 0.85) c.setHex(0x1e3a8a);
+          else c.lerpColors(new THREE.Color(0x1e3a8a), new THREE.Color(0xf1f5f9), (p - 0.85) / 0.15);
+          animParts.liquidMat.color.copy(c);
+        } else if (animParts.type === 'flash') {
+          animParts.baseFlame.scale.y = 0.85 + Math.sin(now * 0.02) * 0.16;
+          animParts.knob.rotation.y += dt * 3;
+          if (p >= 0.72 && p < 0.85) {
+            animParts.flashSphere.material.color.setHex(0x38bdf8);
+            animParts.flashSphere.material.opacity = 0.55 + Math.sin(now * 0.03) * 0.25;
+          } else if (p >= 0.92) {
+            animParts.flashSphere.material.color.setHex(0xf97316);
+            animParts.flashSphere.material.opacity = 0.65 + Math.sin(now * 0.02) * 0.2;
+          } else {
+            animParts.flashSphere.material.opacity = 0.0;
+          }
+        } else if (animParts.type === 'redwood') {
+          animParts.ballValve.position.y = p > 0.2 ? 0.35 : -0.1;
+          animParts.oilStream.visible = p > 0.2 && p < 0.99;
+          animParts.collected.scale.y = Math.max(0.15, p * 1.45);
+        } else if (animParts.type === 'cloud') {
+          const c = new THREE.Color();
+          c.lerpColors(new THREE.Color(0xf59e0b), new THREE.Color(0xe2e8f0), Math.min(1, p * 1.3));
+          animParts.oilMat.color.copy(c);
+          animParts.pivot.rotation.z = p > 0.72 ? (Math.min(1, (p - 0.72) / 0.15) * 1.32) : 0;
+        } else if (animParts.type === 'coal') {
+          animParts.g1.material.opacity = p < 0.36 ? 0.9 : 0.35;
+          animParts.g2.material.opacity = (p >= 0.36 && p < 0.72) ? 0.95 : 0.35;
+          animParts.g3.material.opacity = p >= 0.72 ? 0.95 : 0.35;
+        } else if (animParts.type === 'para' || animParts.type === 'aspirin') {
+          animParts.crystals.scale.y = 0.5 + p * 6.5;
+          animParts.crystals.position.y = -1.65 + p * 0.28;
+        }
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(updateThree);
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+    function getExp() {
+      return EXPERIMENTS.find((e) => e.id === state.expId) || EXPERIMENTS[0];
+    }
+
+    function updateMasteredPill() {
+      const count = Object.values(state.practiced).filter(Boolean).length;
+      document.getElementById('mastered-pill').textContent = `${count} / 8 Practiced`;
+      const btn = document.getElementById('mark-practiced-btn');
+      btn.textContent = state.practiced[state.expId] ? 'Practiced ✓' : 'Mark Practiced';
+    }
+
+    function renderSelector() {
+      const host = document.getElementById('exp-selector');
+      host.innerHTML = EXPERIMENTS.map((e) => `
+        <button data-exp-id="${e.id}" class="exp-pill ${e.id === state.expId ? 'active' : ''} px-3.5 py-2 rounded-2xl text-left shrink-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--accent);">Expt ${e.num} ${state.practiced[e.id] ? '✓' : ''}</div>
+          <div class="text-xs font-semibold text-white whitespace-nowrap">${e.short}</div>
+        </button>
+      `).join('');
+      host.querySelectorAll('button[data-exp-id]').forEach((btn) => {
+        btn.addEventListener('click', () => selectExperiment(btn.dataset.expId));
+      });
+    }
+
+    function updateLiveReadout() {
+      const exp = getExp();
+      const p = state.progress;
+      let stepText = exp.steps[0].text;
+      for (const s of exp.steps) {
+        if (p >= s.pct) stepText = s.text;
+      }
+      document.getElementById('live-step-caption').textContent = stepText;
+
+      const badge = document.getElementById('live-readout-badge');
+      const frac = p / 100;
+      if (exp.id === 'edta') {
+        const target = state.modeKey === 'std' ? 10.0 : state.modeKey === 'unk' ? 14.5 : 9.0;
+        badge.textContent = `${(frac * target).toFixed(1)} mL`;
+      } else if (exp.id === 'iodo') {
+        const target = state.modeKey === 'known' ? 8.2 : 7.4;
+        badge.textContent = `${(frac * target).toFixed(1)} mL`;
+      } else if (exp.id === 'flash') {
+        badge.textContent = `${Math.round(35 + frac * 63)}°C`;
+      } else if (exp.id === 'redwood') {
+        const times = { t30: 142, t40: 108, t50: 82, t60: 64 };
+        const t = times[state.modeKey] || 142;
+        badge.textContent = `${Math.round(frac * t)} s`;
+      } else if (exp.id === 'cloud') {
+        badge.textContent = `${Math.round(10 - frac * 17)}°C`;
+      } else if (exp.id === 'coal') {
+        badge.textContent = frac < 0.36 ? '105°C' : frac < 0.72 ? '925°C' : '725°C';
+      } else if (exp.id === 'para') {
+        badge.textContent = frac < 0.7 ? `${Math.round(frac * 20)} min` : '169°C MP';
+      } else if (exp.id === 'aspirin') {
+        badge.textContent = frac < 0.7 ? '55°C' : '135°C MP';
+      }
+    }
+
+    function renderStageHeader() {
+      const exp = getExp();
+      document.getElementById('stage-exp-tag').textContent = `Experiment ${exp.num} • ${exp.type}`;
+      document.getElementById('stage-exp-title').textContent = exp.title;
+
+      const modeBar = document.getElementById('sim-mode-bar');
+      modeBar.innerHTML = exp.modes.map((m) => `
+        <button data-mode="${m.key}" class="${m.key === state.modeKey ? 'accent-btn' : 'ghost-btn'} px-3 py-1.5 rounded-xl text-[11px] font-semibold">${m.label}</button>
+      `).join('');
+      modeBar.querySelectorAll('button[data-mode]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.modeKey = b.dataset.mode;
+          state.progress = 0;
+          state.playing = false;
+          document.getElementById('sim-progress').value = 0;
+          document.getElementById('sim-pct').textContent = '0%';
+          document.getElementById('sim-play-label').textContent = 'Play Live 3D';
+          renderStageHeader();
+          updateLiveReadout();
+        });
+      });
+
+      document.getElementById('stage-legend').innerHTML = exp.legend.map((l) => `
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full border border-white/40 shrink-0" style="background:${l.color}"></span>
+          <span>${l.label}</span>
+        </div>
+      `).join('');
+      updateMasteredPill();
+      updateLiveReadout();
+    }
+
+    function renderCalculatorHTML(exp) {
+      if (exp.calcType === 'edta') {
+        return `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-white">Live EDTA Hardness Calculator</h4>
+            <div class="grid grid-cols-3 gap-3 text-xs">
+              <label class="space-y-1"><span class="text-slate-300">V₁ Std (mL)</span><input id="c-v1" type="number" step="0.1" value="10.0" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">V₂ Unk (mL)</span><input id="c-v2" type="number" step="0.1" value="14.5" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">V₃ Boil (mL)</span><input id="c-v3" type="number" step="0.1" value="9.0" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+            </div>
+            <div id="calc-output" class="rounded-xl bg-black/30 p-3 text-xs space-y-1 text-slate-100"></div>
+          </div>`;
+      }
+      if (exp.calcType === 'iodo') {
+        return `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-white">Live Iodometric CuSO₄ Calculator</h4>
+            <div class="grid grid-cols-3 gap-3 text-xs">
+              <label class="space-y-1"><span class="text-slate-300">N Known</span><input id="c-nk" type="number" step="0.005" value="0.025" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">V₁ Known (mL)</span><input id="c-v1" type="number" step="0.1" value="8.2" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">V₂ Unk (mL)</span><input id="c-v2" type="number" step="0.1" value="7.4" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+            </div>
+            <div id="calc-output" class="rounded-xl bg-black/30 p-3 text-xs space-y-1 text-slate-100"></div>
+          </div>`;
+      }
+      if (exp.calcType === 'coal') {
+        return `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <h4 class="text-sm font-bold text-white">Live Coal Proximate Analysis Calculator</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <label class="space-y-1"><span class="text-slate-300">Coal Wt (g)</span><input id="c-wc" type="number" step="0.01" value="1.00" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">Moist Loss</span><input id="c-ml" type="number" step="0.005" value="0.045" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">VM Loss</span><input id="c-vl" type="number" step="0.005" value="0.265" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+              <label class="space-y-1"><span class="text-slate-300">Ash Wt (g)</span><input id="c-aw" type="number" step="0.005" value="0.120" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-white"></label>
+            </div>
+            <div id="calc-output" class="rounded-xl bg-black/30 p-3 text-xs space-y-1 text-slate-100"></div>
+          </div>`;
+      }
+      return `<div class="glass rounded-2xl p-4 text-xs text-slate-200"><strong class="text-white">Result Reference:</strong> ${exp.resultSummary}</div>`;
+    }
+
+    function wireCalculator(exp) {
+      const out = document.getElementById('calc-output');
+      if (!out) return;
+      const update = () => {
+        if (exp.calcType === 'edta') {
+          const v1 = Math.max(0.01, parseFloat(document.getElementById('c-v1').value) || 0.01);
+          const v2 = parseFloat(document.getElementById('c-v2').value) || 0;
+          const v3 = parseFloat(document.getElementById('c-v3').value) || 0;
+          const total = (v2 * 1000) / v1;
+          const perm = (v3 * 1000) / v1;
+          const temp = Math.max(0, total - perm);
+          out.innerHTML = `
+            <div>Strength of EDTA: <strong>${(10 / v1).toFixed(2)} mg CaCO₃/mL</strong></div>
+            <div>Total Hardness: <strong>${total.toFixed(1)} ppm</strong> &bull; Permanent: <strong>${perm.toFixed(1)} ppm</strong> &bull; Temporary: <strong>${temp.toFixed(1)} ppm</strong></div>`;
+        } else if (exp.calcType === 'iodo') {
+          const nk = parseFloat(document.getElementById('c-nk').value) || 0;
+          const v1 = Math.max(0.01, parseFloat(document.getElementById('c-v1').value) || 0.01);
+          const v2 = parseFloat(document.getElementById('c-v2').value) || 0;
+          const nh = (nk * 10) / v1;
+          const nu = (nh * v2) / 10;
+          const gl = nu * 249.68;
+          out.innerHTML = `
+            <div>Normality of Hypo: <strong>${nh.toFixed(4)} N</strong></div>
+            <div>Unknown CuSO₄: <strong>${nu.toFixed(4)} N</strong> &bull; Strength: <strong>${gl.toFixed(2)} g/L</strong></div>`;
+        } else if (exp.calcType === 'coal') {
+          const wc = Math.max(0.01, parseFloat(document.getElementById('c-wc').value) || 0.01);
+          const m = ((parseFloat(document.getElementById('c-ml').value) || 0) / wc) * 100;
+          const vm = ((parseFloat(document.getElementById('c-vl').value) || 0) / wc) * 100;
+          const ash = ((parseFloat(document.getElementById('c-aw').value) || 0) / wc) * 100;
+          const fc = Math.max(0, 100 - (m + vm + ash));
+          out.innerHTML = `
+            <div>Moisture: <strong>${m.toFixed(2)}%</strong> &bull; Volatile Matter: <strong>${vm.toFixed(2)}%</strong></div>
+            <div>Ash: <strong>${ash.toFixed(2)}%</strong> &bull; Fixed Carbon: <strong>${fc.toFixed(2)}%</strong></div>`;
+        }
+      };
+      document.querySelectorAll('#tab-content input').forEach((inp) => inp.addEventListener('input', update));
+      update();
+    }
+
+    function renderTab() {
+      const exp = getExp();
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === state.tab);
+      });
+      const host = document.getElementById('tab-content');
+
+      if (state.tab === 'theory') {
+        host.innerHTML = `
+          <div class="space-y-4">
+            <div class="glass rounded-2xl p-4"><h3 class="text-xs uppercase tracking-widest font-bold mb-1" style="color:var(--accent);">Aim</h3><p class="text-sm text-white">${exp.aim}</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="glass rounded-2xl p-4"><h4 class="font-bold text-white mb-1">Apparatus Required</h4><p class="text-slate-300 leading-relaxed">${exp.apparatus}</p></div>
+              <div class="glass rounded-2xl p-4"><h4 class="font-bold text-white mb-1">Chemicals &amp; Reagents</h4><p class="text-slate-300 leading-relaxed">${exp.chemicals}</p></div>
+            </div>
+            <div><h3 class="text-sm font-bold text-white mb-1.5">Simple Theory &amp; Principle</h3><p class="text-sm text-slate-200 leading-relaxed">${exp.theory}</p></div>
+            <div class="glass rounded-2xl p-4 space-y-1.5">
+              <h4 class="text-xs uppercase tracking-widest font-bold" style="color:var(--accent);">Key Chemical Reactions</h4>
+              ${exp.reactions.map((r) => `<div class="text-xs sm:text-sm text-white font-medium">${r}</div>`).join('')}
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-sm font-bold text-white">Minor Details Teachers Love to Ask</h3>
+              ${exp.minorDetails.map((d) => `
+                <div class="glass rounded-xl p-3">
+                  <div class="text-xs font-bold" style="color:var(--accent);">${d.q}</div>
+                  <div class="text-xs text-slate-200 mt-1">${d.a}</div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      } else if (state.tab === 'procedure') {
+        host.innerHTML = `
+          <div class="space-y-5">
+            <div>
+              <h3 class="text-sm font-bold text-white mb-2.5">Step-by-Step Lab Procedure</h3>
+              <ol class="space-y-2.5">
+                ${exp.procedure.map((s, i) => `
+                  <li class="flex gap-3 glass rounded-xl p-3 text-xs sm:text-sm text-slate-100">
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-slate-900" style="background:var(--accent);">${i + 1}</span>
+                    <span>${s}</span>
+                  </li>`).join('')}
+              </ol>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <h3 class="text-sm font-bold text-white mb-2">Precautions</h3>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-slate-200 list-disc pl-5">
+                ${exp.precautions.map((p) => `<li>${p}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="rounded-2xl p-4 border" style="background:var(--accent-soft);border-color:var(--accent);">
+              <div class="text-[11px] uppercase tracking-widest font-bold" style="color:var(--accent);">Expected Result</div>
+              <div class="text-sm font-semibold text-white mt-1">${exp.resultSummary}</div>
+            </div>
+          </div>`;
+      } else if (state.tab === 'calc') {
+        host.innerHTML = `
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold text-white">Sample Observation Table (Exam Ready)</h3>
+            <div class="overflow-x-auto rounded-2xl border border-white/15">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-white/10 text-white">
+                  <tr>${exp.tableHeaders.map((h) => `<th class="px-3 py-2.5 font-semibold whitespace-nowrap">${h}</th>`).join('')}</tr>
+                </thead>
+                <tbody>
+                  ${exp.tableRows.map((row) => `<tr class="border-t border-white/10">${row.map((cell) => `<td class="px-3 py-2.5 text-slate-200">${cell}</td>`).join('')}</tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${renderCalculatorHTML(exp)}
+          </div>`;
+        wireCalculator(exp);
+      } else if (state.tab === 'viva') {
+        host.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">Probable Viva &amp; Teacher Questions (${exp.viva.length})</h3>
+              <span class="text-[11px] text-slate-300">Tap any question to reveal</span>
+            </div>
+            ${exp.viva.map((item, idx) => `
+              <details class="glass rounded-2xl p-3.5 group" ${idx === 0 ? 'open' : ''}>
+                <summary class="flex items-start justify-between gap-3 text-xs sm:text-sm font-semibold text-white">
+                  <span>Q${idx + 1}. ${item.q}</span>
+                  <span style="color:var(--accent);" class="shrink-0">+</span>
+                </summary>
+                <p class="text-xs sm:text-sm text-slate-200 mt-2.5 pt-2.5 border-t border-white/10 leading-relaxed">${item.a}</p>
+              </details>`).join('')}
+          </div>`;
+      }
+    }
+
+    function selectExperiment(expId) {
+      state.expId = expId;
+      state.modeKey = getExp().modes[0].key;
+      state.progress = 0;
+      state.playing = false;
+      document.getElementById('sim-progress').value = 0;
+      document.getElementById('sim-pct').textContent = '0%';
+      document.getElementById('sim-play-label').textContent = 'Play Live 3D';
+      buildSceneForExp(expId);
+      renderSelector();
+      renderStageHeader();
+      renderTab();
+    }
+
+    // =========================================================================
+    // MODALS: LAB BASICS & VIVA QUIZ MODE
+    // =========================================================================
+    const modalOverlay = document.getElementById('modal-overlay');
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      modalOverlay.classList.remove('hidden');
+    }
+    document.getElementById('modal-close').addEventListener('click', () => modalOverlay.classList.add('hidden'));
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) modalOverlay.classList.add('hidden');
+    });
+
+    document.getElementById('open-basics-btn').addEventListener('click', () => {
+      openModal('General Chemistry Lab Basics', LAB_BASICS.map((b) => `
+        <div class="glass rounded-2xl p-3.5">
+          <div class="text-xs font-bold" style="color:var(--accent);">${b.title}</div>
+          <div class="text-sm text-slate-200 mt-1">${b.body}</div>
+        </div>`).join(''));
+    });
+
+    document.getElementById('open-quiz-btn').addEventListener('click', () => {
+      const exp = getExp();
+      const all = exp.viva;
+      let idx = 0, revealed = false;
+      const renderCard = () => {
+        const cur = all[idx];
+        document.getElementById('modal-body').innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between text-xs text-slate-300">
+              <span>${exp.short} Viva Flashcards</span>
+              <span>Card ${idx + 1} of ${all.length}</span>
+            </div>
+            <div class="glass rounded-2xl p-6 min-h-[170px] flex flex-col justify-center space-y-3">
+              <div class="text-base sm:text-lg font-bold text-white">${cur.q}</div>
+              ${revealed ? `<div class="pt-3 border-t border-white/15 text-sm text-slate-100">${cur.a}</div>` : `<div class="text-xs text-slate-400">Think of your answer first, then tap Reveal Answer.</div>`}
+            </div>
+            <div class="flex flex-wrap gap-2 justify-between">
+              <button id="q-reveal" class="accent-btn px-4 py-2 rounded-xl text-xs">${revealed ? 'Hide Answer' : 'Reveal Answer'}</button>
+              <div class="flex gap-2">
+                <button id="q-prev" class="ghost-btn px-3.5 py-2 rounded-xl text-xs">Previous</button>
+                <button id="q-next" class="ghost-btn px-3.5 py-2 rounded-xl text-xs">Next Card</button>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById('q-reveal').addEventListener('click', () => { revealed = !revealed; renderCard(); });
+        document.getElementById('q-prev').addEventListener('click', () => { idx = (idx - 1 + all.length) % all.length; revealed = false; renderCard(); });
+        document.getElementById('q-next').addEventListener('click', () => { idx = (idx + 1) % all.length; revealed = false; renderCard(); });
+      };
+      openModal(`Viva Quiz • ${exp.short}`, '');
+      renderCard();
+    });
+
+    // =========================================================================
+    // CONTROLS, THEME & SEARCH
+    // =========================================================================
+    document.getElementById('sim-play-btn').addEventListener('click', () => {
+      if (state.progress >= 100) state.progress = 0;
+      state.playing = !state.playing;
+      document.getElementById('sim-play-label').textContent = state.playing ? 'Pause' : 'Play Live 3D';
+    });
+
+    document.getElementById('sim-step-btn').addEventListener('click', () => {
+      state.playing = false;
+      document.getElementById('sim-play-label').textContent = 'Play Live 3D';
+      const next = Math.min(100, Math.floor(state.progress / 25) * 25 + 25);
+      state.progress = next;
+      document.getElementById('sim-progress').value = next;
+      document.getElementById('sim-pct').textContent = `${next}%`;
+      updateLiveReadout();
+    });
+
+    document.getElementById('sim-reset-btn').addEventListener('click', () => {
+      state.playing = false;
+      state.progress = 0;
+      document.getElementById('sim-progress').value = 0;
+      document.getElementById('sim-pct').textContent = '0%';
+      document.getElementById('sim-play-label').textContent = 'Play Live 3D';
+      updateLiveReadout();
+    });
+
+    document.getElementById('sim-progress').addEventListener('input', (e) => {
+      state.progress = parseFloat(e.target.value) || 0;
+      document.getElementById('sim-pct').textContent = `${Math.round(state.progress)}%`;
+      updateLiveReadout();
+    });
+
+    document.getElementById('sim-speed').addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value) || 1;
+    });
+
+    document.getElementById('mark-practiced-btn').addEventListener('click', () => {
+      state.practiced[state.expId] = !state.practiced[state.expId];
+      saveState();
+      renderSelector();
+      updateMasteredPill();
+      showToast(state.practiced[state.expId] ? `${getExp().short} marked practiced!` : 'Unmarked');
+    });
+
+    document.getElementById('toggle-bubbles-btn').addEventListener('click', (e) => {
+      state.bubblesOn = !state.bubblesOn;
+      e.target.textContent = `Bubbles: ${state.bubblesOn ? 'On' : 'Off'}`;
+    });
+
+    document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.theme = btn.dataset.setTheme;
+        document.body.dataset.theme = state.theme;
+        saveState();
+        showToast(`Theme switched to ${state.theme.charAt(0).toUpperCase() + state.theme.slice(1)}`);
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        renderTab();
+      });
+    });
+
+    const searchInput = document.getElementById('global-search');
+    const searchResults = document.getElementById('search-results');
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { searchResults.classList.add('hidden'); return; }
+      const hits = [];
+      EXPERIMENTS.forEach((exp) => {
+        if (exp.title.toLowerCase().includes(q) || exp.theory.toLowerCase().includes(q) || exp.chemicals.toLowerCase().includes(q)) {
+          hits.push({ expId: exp.id, tab: 'theory', title: `Expt ${exp.num}: ${exp.short}`, sub: exp.title });
+        }
+        exp.viva.forEach((v) => {
+          if (v.q.toLowerCase().includes(q) || v.a.toLowerCase().includes(q)) {
+            hits.push({ expId: exp.id, tab: 'viva', title: `Viva • ${exp.short}`, sub: v.q });
+          }
+        });
+      });
+      if (!hits.length) {
+        searchResults.innerHTML = `<div class="p-3 text-xs text-slate-300">No match found for "${q.replace(/[<>]/g, '')}".</div>`;
+      } else {
+        searchResults.innerHTML = hits.slice(0, 8).map((h, i) => `
+          <button data-hit="${i}" class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 transition">
+            <div class="text-xs font-bold" style="color:var(--accent);">${h.title}</div>
+            <div class="text-xs text-slate-200 truncate">${h.sub}</div>
+          </button>`).join('');
+        searchResults.querySelectorAll('button[data-hit]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const h = hits[parseInt(b.dataset.hit, 10)];
+            state.tab = h.tab;
+            selectExperiment(h.expId);
+            searchResults.classList.add('hidden');
+            searchInput.value = '';
+          });
+        });
+      }
+      searchResults.classList.remove('hidden');
+    });
+
+    // Boot
+    document.body.dataset.theme = state.theme;
+    initThree();
+    selectExperiment('edta');
+    requestAnimationFrame(updateThree);
+  </script>
+</body>
+</html>
